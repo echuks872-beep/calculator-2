@@ -8,9 +8,9 @@ fun mainMenu() {
     println("=================================================")
     println()
     println("1. Start Calculator")
-    println("2. View History")
-    println("3. Clear History")
-    println("4. Help")
+    println("2. View History(Not Available)")
+    println("3. Clear History(Not Available)")
+    println("4. Help(Not Available)")
     println("5. Exit")
     println()
 

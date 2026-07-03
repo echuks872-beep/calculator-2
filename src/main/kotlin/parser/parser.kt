@@ -1,46 +1,160 @@
 package org.example.parser
-//creating a class that collects the list of tokens in our tokenizer file. tokens is the variable holding the list and the "List<Tokens>" is its type .
 
+import kotlin.math.cbrt
+import kotlin.math.sqrt
 
 class Parser(tokens: List<Token>) {
-    //a variable to hold the list in the tokens variable
-    val items: List<Token> = tokens
 
-    //telling the parser where to look at in the list of tokens
-    var currentIndexInList = 0
+    private val items: List<Token> = tokens
+    private var currentIndexInList = 0
 
-    //the function acts as the eyes of the parser and it is using the private keyword because no code outside the Parser class will be using it and it is returning what it sees at the currentIndex in the items
     private fun look(): Token {
-        var inspect = items[currentIndexInList]
-        return inspect
+        return if (currentIndexInList < items.size) {
+            items[currentIndexInList]
+        } else {
+            Token(TokenType.EOF, "")
+        }
     }
 
     private fun move() {
-        currentIndexInList += 1
+        if (currentIndexInList < items.size) {
+            currentIndexInList++
+        }
     }
 
-    //
     private fun parseFactor(): Double {
 
-        var currentToken = look()
+        val currentToken = look()
 
         return when (currentToken.type) {
 
             TokenType.NUMBER -> {
-
                 val number = currentToken.value.toDouble()
+                move()
+                number
+            }
 
+            TokenType.LEFT_PARENTHESIS -> {
                 move()
 
-                number
+                val value = parseExpression()
+
+                if (look().type != TokenType.RIGHT_PARENTHESIS) {
+                    throw IllegalArgumentException("Missing closing parenthesis.")
+                }
+
+                move()
+                value
+            }
+
+            TokenType.SQRT -> {
+                move()
+
+                val value = parseFactor()
+
+                if (value < 0) {
+                    throw IllegalArgumentException("Cannot compute square root of negative number.")
+                }
+
+                sqrt(value)
+            }
+
+            TokenType.CBRT -> {
+                move()
+                cbrt(parseFactor())
+            }
+
+            TokenType.MINUS -> {
+                move()
+                -parseFactor()
+            }
+
+            TokenType.PLUS -> {
+                move()
+                parseFactor()
+            }
+
+            TokenType.EOF -> {
+                throw IllegalArgumentException("Unexpected end of expression")
             }
 
             else -> {
                 throw IllegalArgumentException(
-                    "Expected a number but found ${currentToken.type}"
+                    "Unexpected token '${currentToken.value}'. Expected a number, function, or '(' expression."
                 )
             }
         }
     }
-}
 
+    private fun parseTerm(): Double {
+
+        var result = parseFactor()
+
+        while (look().type == TokenType.MULTIPLICATION ||
+            look().type == TokenType.DIVISION
+        ) {
+
+            val operator = look()
+            move()
+
+            val right = parseFactor()
+
+            when (operator.type) {
+
+                TokenType.MULTIPLICATION -> result *= right
+
+                TokenType.DIVISION -> {
+                    if (right == 0.0) {
+                        throw IllegalArgumentException("Cannot divide by zero.")
+                    }
+                    result /= right
+                }
+
+                else -> {}
+            }
+        }
+
+        return result
+    }
+
+    private fun parseExpression(): Double {
+
+        var result = parseTerm()
+
+        while (look().type == TokenType.PLUS ||
+            look().type == TokenType.MINUS
+        ) {
+
+            val operator = look()
+            move()
+
+            val right = parseTerm()
+
+            when (operator.type) {
+
+                TokenType.PLUS -> result += right
+                TokenType.MINUS -> result -= right
+                else -> {}
+            }
+        }
+
+        return result
+    }
+
+    fun parse(): Double {
+
+        if (look().type == TokenType.EOF) {
+            throw IllegalArgumentException("Empty expression")
+        }
+
+        val result = parseExpression()
+
+        if (look().type != TokenType.EOF) {
+            throw IllegalArgumentException(
+                "Unexpected token '${look().value}' at end of expression"
+            )
+        }
+
+        return result
+    }
+}

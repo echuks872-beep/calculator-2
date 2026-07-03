@@ -13,5 +13,6 @@ enum class TokenType() {
     LOGARITHM,
     LEFT_PARENTHESIS,
     RIGHT_PARENTHESIS,
+    EOF
 
 }
